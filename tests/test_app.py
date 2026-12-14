@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 import app
@@ -9,6 +10,7 @@ def test_api_ask_uses_fake_agent_without_an_api_call(monkeypatch) -> None:
 
     def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
         calls.append(question)
+        trace_callback({"steps": [{"tools": [{"name": "get_historical_price", "arguments": {"token": "BTC", "quote": "USD", "datetime_utc": "2026-11-03T14:00:00Z"}, "output": {"price": "1", "observed_at": "2026-11-03T14:00:00Z"}}]}], "latency_ms": 2})
         return FinalAnswer(value="123.45", currency="USD", observed_at="2026-11-03T14:00:00Z", source_tool="fake", refused=False, refusal_reason=None, text="fake")
 
     monkeypatch.setitem(app.RUNNERS, "agent", fake_agent)
@@ -17,7 +19,74 @@ def test_api_ask_uses_fake_agent_without_an_api_call(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json()["answer"]["value"] == "123.45"
+    assert response.json()["steps"]["understood"]["tool"] == "get_historical_price"
+    assert response.json()["steps"]["checked"]["status"] == "passed"
     assert calls == ["test"]
+
+
+def test_api_ask_returns_steps_for_no_data_refusal(monkeypatch) -> None:
+    def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
+        trace_callback({"steps": [{"tools": [{"name": "get_historical_price", "arguments": {"token": "BTC", "quote": "USD", "datetime_utc": "2026-11-08T11:00:00Z"}, "output": {"error": "NO_DATA_WITHIN_TOLERANCE", "requested_at": "2026-11-08T11:00:00Z"}}]}]})
+        return FinalAnswer(value=None, currency=None, observed_at="", source_tool="", refused=True, refusal_reason="NO_DATA_WITHIN_TOLERANCE", text="ignored")
+
+    monkeypatch.setitem(app.RUNNERS, "agent", fake_agent)
+    monkeypatch.setattr(app, "limiter", app.RateLimiter())
+    body = TestClient(app.app).post("/api/ask", json={"question": "missing", "mode": "agent"}).json()
+
+    assert body["answer"]["text"].startswith("There is no BTC price")
+    assert body["steps"]["calculated"]["error_code"] == "NO_DATA_WITHIN_TOLERANCE"
+    assert body["steps"]["checked"]["status"] == "skipped"
+
+
+def test_api_ask_returns_steps_for_prediction_refusal(monkeypatch) -> None:
+    def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
+        trace_callback({"steps": []})
+        return FinalAnswer(value=None, currency=None, observed_at="", source_tool="", refused=True, refusal_reason="some prediction text", text="ignored")
+
+    monkeypatch.setitem(app.RUNNERS, "agent", fake_agent)
+    monkeypatch.setattr(app, "limiter", app.RateLimiter())
+    body = TestClient(app.app).post("/api/ask", json={"question": "predict", "mode": "agent"}).json()
+
+    assert body["answer"]["refusal_reason"] == "PREDICTION_NOT_SUPPORTED"
+    assert body["steps"]["understood"]["sentence"] == "Not a historical price question"
+
+
+def test_steps_use_last_successful_tool_call(monkeypatch) -> None:
+    def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
+        trace_callback({"steps": [{"tools": [
+            {"name": "get_historical_price", "arguments": {"token": "BTC", "quote": "EUR", "datetime_utc": "2026-11-03T14:00:00Z"}, "output": {"error": "UNKNOWN_CURRENCY"}},
+            {"name": "convert", "arguments": {"amount": "10000", "from_ccy": "EUR", "to_ccy": "BTC", "datetime_utc": "2026-11-03T14:00:00Z"}, "output": {"path": ["EUR/USD", "USD/BTC"], "observed_at": "2026-11-03T14:00:00Z"}},
+        ]}]})
+        return FinalAnswer(value="0.15699182", currency="BTC", observed_at="2026-11-03T14:00:00Z", source_tool="convert", refused=False, refusal_reason=None, text="")
+
+    monkeypatch.setitem(app.RUNNERS, "agent", fake_agent)
+    monkeypatch.setattr(app, "limiter", app.RateLimiter())
+    body = TestClient(app.app).post("/api/ask", json={"question": "convert", "mode": "agent"}).json()
+
+    assert body["steps"]["calculated"]["ok"] is True
+    assert body["steps"]["calculated"]["path"] == "EUR/USD → USD/BTC"
+    assert body["steps"]["understood"]["sentence"].startswith("Convert 10000 EUR → BTC")
+
+
+def test_remaining_today_is_for_this_identifier(monkeypatch) -> None:
+    def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
+        return FinalAnswer(value="1", currency="USD", observed_at="", source_tool="fake", refused=False, refusal_reason=None, text="")
+
+    monkeypatch.setitem(app.RUNNERS, "agent", fake_agent)
+    monkeypatch.setattr(app, "limiter", app.RateLimiter(identifier_limit=3))
+    client = TestClient(app.app)
+    headers = {"X-Forwarded-For": "203.0.113.77"}
+
+    first = client.post("/api/ask", json={"question": "one", "mode": "agent"}, headers=headers).json()
+    second = client.post("/api/ask", json={"question": "two", "mode": "agent"}, headers=headers).json()
+
+    assert first["remaining_today"] == 2
+    assert second["remaining_today"] == 1
+
+
+@pytest.mark.parametrize("code", ["NO_DATA_WITHIN_TOLERANCE", "NO_ALIGNED_DATA", "UNKNOWN_TOKEN", "UNKNOWN_CURRENCY", "FUTURE_DATETIME", "INVALID_DATETIME", "PREDICTION_NOT_SUPPORTED", "REQUEST_REFUSED", "RATE_LIMITED", "RUNTIME_ERROR"])
+def test_message_table_covers_error_codes(code: str) -> None:
+    assert app._code_owned_text(code, {"arguments": {"token": "BTC", "datetime_utc": "2026-11-08T11:00:00Z"}, "output": {}})
 
 
 def test_api_ask_refuses_at_limit_without_calling_fake_agent(monkeypatch) -> None:
@@ -35,7 +104,7 @@ def test_api_ask_refuses_at_limit_without_calling_fake_agent(monkeypatch) -> Non
     response = client.post("/api/ask", json={"question": "two", "mode": "agent"}, headers=headers)
 
     assert response.status_code == 200
-    assert "daily limit" in response.json()["answer"]["refusal_reason"]
+    assert response.json()["answer"]["refusal_reason"] == "RATE_LIMITED"
     assert calls == ["one"]
 
 
@@ -91,5 +160,5 @@ def test_runtime_error_is_generic_and_does_not_leak_secret(monkeypatch) -> None:
 
     body = response.text
     assert response.json()["answer"]["refusal_reason"] == "RUNTIME_ERROR"
-    assert response.json()["answer"]["text"] == "Something went wrong, please try again."
+    assert response.json()["answer"]["text"] == "Something went wrong. Please try again."
     assert "sk-test-secret" not in body
