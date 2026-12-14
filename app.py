@@ -24,6 +24,7 @@ QUESTION_MAX_LENGTH = 300
 GITHUB_URL = "https://github.com/MaxMaXing/fx-pricing-agent"
 STATIC_INDEX = "static/index.html"
 logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 
 ERROR_MESSAGES = {
     "NO_DATA_WITHIN_TOLERANCE": ("There is no {TOKEN} price within 60 minutes of {time}.", "Instead of guessing a number, the app stops here."),
@@ -114,7 +115,7 @@ def _understood_sentence(tool: dict[str, Any] | None) -> str:
     if not tool:
         return "Not a historical price question"
     args = tool.get("arguments", {})
-    when = args.get("datetime_utc", "")
+    when = _display_time(args.get("datetime_utc", ""))
     if tool.get("name") == "get_historical_price":
         return f"Price of {args.get('token', '?')} in {args.get('quote', 'USD')} at {when}"
     return f"Convert {args.get('amount', '?')} {args.get('from_ccy', '?')} → {args.get('to_ccy', '?')} at {when}"
@@ -124,6 +125,14 @@ def _display_number(value: str) -> str:
     try:
         return f"{Decimal(value):,}"
     except (InvalidOperation, ValueError):
+        return value
+
+
+def _display_time(value: str) -> str:
+    try:
+        parsed = datetime.fromisoformat(value)
+        return f"{parsed.day} {parsed.strftime('%b %Y, %H:%M')} UTC"
+    except ValueError:
         return value
 
 
@@ -148,7 +157,7 @@ def _refusal_code(answer: FinalAnswer, tool: dict[str, Any] | None) -> str:
 
 def _code_owned_text(code: str, tool: dict[str, Any] | None) -> str:
     args = (tool or {}).get("arguments", {})
-    values = {"X": args.get("token") or args.get("to_ccy") or args.get("from_ccy", "unknown"), "TOKEN": args.get("token", "token"), "FROM": args.get("from_ccy", "from"), "TO": args.get("to_ccy", "to"), "time": args.get("datetime_utc", "that time")}
+    values = {"X": args.get("token") or args.get("to_ccy") or args.get("from_ccy", "unknown"), "TOKEN": args.get("token", "token"), "FROM": args.get("from_ccy", "from"), "TO": args.get("to_ccy", "to"), "time": _display_time(args.get("datetime_utc", "that time"))}
     headline, explanation = ERROR_MESSAGES.get(code, ERROR_MESSAGES["RUNTIME_ERROR"])
     return f"{headline.format(**values)} {explanation}"
 
@@ -193,6 +202,16 @@ def _identifier(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _log_proxy_diagnostics(request: Request) -> None:
+    forwarded = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",") if entry.strip()]
+    header_names = ("cf-connecting-ip", "true-client-ip", "x-real-ip", "x-forwarded-for")
+    present = [name for name in header_names if request.headers.get(name)]
+    hashed_entries = [RateLimiter.hash_identifier(entry)[:8] for entry in forwarded]
+    client_host = request.client.host if request.client else "unknown"
+    client_hash = RateLimiter.hash_identifier(client_host)[:8]
+    logger.info("TODO remove temporary proxy diagnostics: xff_entries=%d xff_hashes=%s client_hash=%s headers_present=%s", len(forwarded), hashed_entries, client_hash, present)
+
+
 app = FastAPI(title="FX Pricing Agent", docs_url=None, redoc_url=None)
 
 
@@ -203,6 +222,7 @@ def health() -> dict[str, str]:
 
 @app.post("/api/ask")
 def ask(payload: AskRequest, request: Request) -> dict[str, Any]:
+    _log_proxy_diagnostics(request)
     question = payload.question.strip()
     identifier = _identifier(request)
     if not question:
@@ -233,7 +253,8 @@ def ask(payload: AskRequest, request: Request) -> dict[str, Any]:
     calls = _tool_calls(captured_trace)
     last_tool = calls[-1] if calls else None
     if not answer.refused:
-        answer = answer.model_copy(update={"text": _answer_line(answer, last_tool)})
+        caveats = ["Crypto prices are quoted in USDT, treated as equal to USD."] if "USDT treated as USD 1:1" in answer.caveats else answer.caveats
+        answer = answer.model_copy(update={"text": _answer_line(answer, last_tool), "caveats": caveats})
     return {"answer": answer.model_dump(), "steps": _steps(answer, captured_trace), "remaining_today": limiter.remaining_for(identifier), "trace": trace_summary(captured_trace)}
 
 
