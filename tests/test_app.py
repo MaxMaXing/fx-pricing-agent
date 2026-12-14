@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -148,6 +150,26 @@ def test_trusted_proxy_hops_selects_configured_entry(monkeypatch) -> None:
     request = type("Request", (), {"headers": {"x-forwarded-for": "1.2.3.4, 203.0.113.10, 10.0.0.2"}, "client": None})()
 
     assert app._identifier(request) == "203.0.113.10"
+
+
+def test_cloudflare_client_ip_wins_over_xff_and_true_client_ip(monkeypatch) -> None:
+    request = SimpleNamespace(headers={"cf-connecting-ip": "203.0.113.1", "true-client-ip": "203.0.113.2", "x-forwarded-for": "1.2.3.4, 203.0.113.3"}, client=SimpleNamespace(host="203.0.113.4"))
+
+    assert app._identifier(request) == "203.0.113.1"
+
+
+def test_client_ip_fallbacks_work_in_order(monkeypatch) -> None:
+    true_request = SimpleNamespace(headers={"true-client-ip": "203.0.113.2", "x-forwarded-for": "1.2.3.4, 203.0.113.3"}, client=SimpleNamespace(host="203.0.113.4"))
+    xff_request = SimpleNamespace(headers={"x-forwarded-for": "1.2.3.4, 203.0.113.3"}, client=SimpleNamespace(host="203.0.113.4"))
+    local_request = SimpleNamespace(headers={}, client=SimpleNamespace(host="203.0.113.4"))
+
+    assert app._identifier(true_request) == "203.0.113.2"
+    assert app._identifier(xff_request) == "203.0.113.3"
+    assert app._identifier(local_request) == "203.0.113.4"
+
+    monkeypatch.setenv("CLIENT_IP_HEADER", "x-real-ip")
+    custom_request = SimpleNamespace(headers={"x-real-ip": "203.0.113.5", "cf-connecting-ip": "203.0.113.1"}, client=SimpleNamespace(host="203.0.113.4"))
+    assert app._identifier(custom_request) == "203.0.113.5"
 
 
 def test_runtime_error_is_generic_and_does_not_leak_secret(monkeypatch) -> None:
