@@ -6,6 +6,10 @@ This is a small portfolio project for answering plain-English pricing questions 
 
 The public demo runs on Render's free tier. It allows 200 questions per day across the app and 10 questions per session or hashed IP. Counters reset when the service restarts, and the OpenAI project budget is the hard spending cap.
 
+### Rate limiting
+
+On Render, visitors are identified by `CF-Connecting-IP`, which Cloudflare overwrites. The identifier is stored only as an HMAC hash. Limits are 10 questions per visitor and 200 per day; counters reset on restart. The OpenAI project budget is the hard cap.
+
 ## Why I built this
 
 I used to work on a service that collected hourly token and FX prices. Finance pulled them into spreadsheets for monthly revenue reports and did the currency maths by hand: picking the right hour, multiplying or dividing FX rates, with floats everywhere. This project shows how I would rebuild that safely with an AI layer: the LLM understands the question, but deterministic code does every calculation, and missing data is refused, never guessed.

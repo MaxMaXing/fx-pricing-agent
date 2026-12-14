@@ -186,21 +186,6 @@ def test_runtime_error_is_generic_and_does_not_leak_secret(monkeypatch) -> None:
     assert "sk-test-secret" not in body
 
 
-def test_proxy_diagnostic_logs_hashed_addresses_only(monkeypatch, caplog) -> None:
-    def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
-        return FinalAnswer(value="1", currency="USD", observed_at="", source_tool="fake", refused=False, refusal_reason=None, text="")
-
-    monkeypatch.setitem(app.RUNNERS, "agent", fake_agent)
-    monkeypatch.setattr(app, "limiter", app.RateLimiter())
-    with caplog.at_level("INFO", logger="app"):
-        TestClient(app.app).post("/api/ask", json={"question": "test", "mode": "agent"}, headers={"X-Forwarded-For": "1.2.3.4, 203.0.113.10"})
-
-    assert "TODO remove temporary proxy diagnostics" in caplog.text
-    assert "xff_entries=2" in caplog.text
-    assert "1.2.3.4" not in caplog.text
-    assert "client_hash=" in caplog.text
-
-
 def test_question_text_is_returned_as_plain_json_text(monkeypatch) -> None:
     malicious = "<img src=x onerror=alert(1)>"
 
