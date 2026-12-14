@@ -88,8 +88,14 @@ RUNNERS: dict[str, Callable[..., FinalAnswer]] = {"agent": run_agent, "workflow"
 
 def _identifier(request: Request) -> str:
     forwarded_for = request.headers.get("x-forwarded-for", "")
-    first_ip = forwarded_for.split(",", 1)[0].strip() if forwarded_for else ""
-    return first_ip or (request.client.host if request.client else "unknown")
+    entries = [entry.strip() for entry in forwarded_for.split(",") if entry.strip()]
+    try:
+        trusted_hops = max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
+    except ValueError:
+        trusted_hops = 1
+    if entries and len(entries) >= trusted_hops:
+        return entries[-trusted_hops]
+    return request.client.host if request.client else "unknown"
 
 
 app = FastAPI(title="FX Pricing Agent", docs_url=None, redoc_url=None)

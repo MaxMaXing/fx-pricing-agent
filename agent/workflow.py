@@ -21,6 +21,8 @@ information, or unrelated requests.
 Use intent=price only for a token price in USD or USDT. Use intent=convert for any
 amount or any non-USD quote such as EUR or SGD. Use intent=refuse for predictions,
 missing required information, or unrelated requests. Do not calculate any values.
+For refusals, use one of these refusal_reason codes: PREDICTION_NOT_SUPPORTED,
+INVALID_ARGUMENTS, or REQUEST_REFUSED. Do not write a natural-language refusal reason.
 For wording such as '2 SOL worth in EUR', set amount='2', from_ccy='SOL',
 to_ccy='EUR', and token='SOL'.
 Put only real date assumptions (a missing year or missing time) in assumptions;
@@ -49,6 +51,17 @@ def _refusal(reason: str, assumptions: list[str] | None = None) -> FinalAnswer:
         assumptions=assumptions or [],
         text="",
     )
+
+
+def _refusal_code(reason: str | None) -> str:
+    if reason in {"PREDICTION_NOT_SUPPORTED", "INVALID_ARGUMENTS", "REQUEST_REFUSED"}:
+        return reason
+    normalized = (reason or "").lower()
+    if "predict" in normalized or "future" in normalized or "estimate" in normalized:
+        return "PREDICTION_NOT_SUPPORTED"
+    if "missing" in normalized or "argument" in normalized or "information" in normalized:
+        return "INVALID_ARGUMENTS"
+    return "REQUEST_REFUSED"
 
 
 def _render(request: PricingRequest, output: dict[str, object], tool_name: str) -> FinalAnswer:
@@ -104,7 +117,7 @@ def run_workflow(question: str, trace_callback: Callable[[dict[str, Any]], None]
         if request is None:
             answer = _refusal("INVALID_PRICING_REQUEST")
         elif request.intent == "refuse":
-            answer = _refusal(request.refusal_reason or "REQUEST_REFUSED", request.assumptions)
+            answer = _refusal(_refusal_code(request.refusal_reason), request.assumptions)
         elif request.intent == "price":
             if not request.token or not request.datetime_utc:
                 answer = _refusal("INVALID_ARGUMENTS", request.assumptions)
