@@ -4,10 +4,10 @@ Handoff from Claude (planning + Claude Code) to Codex, 14 Dec 2026.
 Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why the project exists). Work **one block at a time**, stop at the "Done when" line, and update Status/Log below.
 
 ## Status (keep this current)
-- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `block-6-deploy`.
+- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `block-7e-links`.
 - Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` locked 2026-12-14).
-- Status: **Block 6 complete** — added the FastAPI/Render demo, D14, environment-only LLM configuration, hashed session/IP spending guards, trace panel, Render deployment instructions, and fake-agent API/rate-limiter tests. Tests and lint are green.
-- Next task: Max review and deploy manually to Render.
+- Status: **Block 7d complete; Block 7e docs complete** — live demo and case-study links are in README. The `src/` cleanup was checked; it is not empty because it contains `src/fx_pricing_agent`, so it was left untouched. GitHub About remains open for Max. Tests and lint are green.
+- Next task: Max review and commit.
 
 ## Source docs
 | File | What it is |
@@ -97,3 +97,4 @@ v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → 
 - 2026-12-14 — Block 7b review fixes: enabled INFO logging for temporary proxy diagnostics including the client-host HMAC prefix, added caplog coverage, and replaced page `innerHTML` use with DOM `textContent` rendering plus an XSS regression test. Pytest and Ruff are green. Not merged.
 - 2026-12-14 — Block 7c: created `block-7c-client-ip`, made the configurable Cloudflare client-IP header win over True-Client-IP, trusted XFF, and local client fallback, extended temporary HMAC-only diagnostics, and added precedence/fallback tests. Updated README and `.env.example`; pytest and Ruff are green. Not merged.
 - 2026-12-14 — Block 7d cleanup: removed temporary proxy-diagnostics logging and its test. Live Render test confirmed `CF-Connecting-IP` works: fake XFF and True-Client-IP count toward the real visitor, fake CF-Connecting-IP is blocked by Cloudflare (403), and the 11th request returns `RATE_LIMITED`. Added the README rate-limiting note; pytest and Ruff are green. Not merged.
+- 2026-12-15 — Block 7d: CF-Connecting-IP client IP verified live; diagnostics removed (PR #10). Block 7e: README links to live demo + portfolio case study; `src/` was checked and left in place because it contains `src/fx_pricing_agent`. GitHub About remains open.
