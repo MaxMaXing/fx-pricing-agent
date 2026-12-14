@@ -24,7 +24,8 @@ Full spec: `docs/brief.md`. Background on the real system: `docs/as-is-to-be.md`
 - Agent tools are read-only. Never add write, trade or external side-effect tools.
 - Every change to `pricing/` needs a test. Don't change eval cases just to make them pass — report the failure.
 - Never commit `.env`, API keys, or anything in `docs/private/`.
-- Keep changes small; one block (see HANDOFF.md) per commit. Ask before adding a dependency.
+- Keep changes small. Ask before adding a dependency.
+- Git: one branch per block (e.g. `block-3-agent`). Never commit directly to `main`; Max merges via pull request.
 
 ## Layout (target)
 ```
