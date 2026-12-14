@@ -213,19 +213,6 @@ def _identifier(request: Request) -> str:
     return _identifier_details(request)[0]
 
 
-def _log_proxy_diagnostics(request: Request) -> None:
-    forwarded = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",") if entry.strip()]
-    header_names = ("cf-connecting-ip", "true-client-ip", "x-real-ip", "x-forwarded-for")
-    present = [name for name in header_names if request.headers.get(name)]
-    hashed_entries = [RateLimiter.hash_identifier(entry)[:8] for entry in forwarded]
-    client_host = request.client.host if request.client else "unknown"
-    client_hash = RateLimiter.hash_identifier(client_host)[:8]
-    cf_value = request.headers.get("cf-connecting-ip", "").strip()
-    true_value = request.headers.get("true-client-ip", "").strip()
-    _, source = _identifier_details(request)
-    logger.info("TODO remove temporary proxy diagnostics: xff_entries=%d xff_hashes=%s cf_hash=%s true_client_hash=%s client_hash=%s headers_present=%s identifier_source=%s", len(forwarded), hashed_entries, RateLimiter.hash_identifier(cf_value)[:8] if cf_value else "", RateLimiter.hash_identifier(true_value)[:8] if true_value else "", client_hash, present, source)
-
-
 app = FastAPI(title="FX Pricing Agent", docs_url=None, redoc_url=None)
 
 
@@ -236,7 +223,6 @@ def health() -> dict[str, str]:
 
 @app.post("/api/ask")
 def ask(payload: AskRequest, request: Request) -> dict[str, Any]:
-    _log_proxy_diagnostics(request)
     question = payload.question.strip()
     identifier = _identifier(request)
     if not question:
