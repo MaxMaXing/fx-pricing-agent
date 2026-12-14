@@ -1,0 +1,25 @@
+[project]
+name = "fx-pricing-agent"
+version = "0.1.0"
+description = "Deterministic FX pricing agent MVP with read-only tools and Decimal maths"
+authors = [
+    { name = "MaxMaXing", email = "martinmx1993@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=3.68.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

@@ -6,7 +6,8 @@ Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why
 ## Status (keep this current)
 - Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `main`. Only an "Initial commit" exists. **No code yet.**
 - Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` locked 2026-12-14).
-- Next task: **Block 1 — project + synthetic data**. No code has been written yet.
+- Status: **Block 1 complete** — project setup and reproducible synthetic data are implemented; tests and lint are green.
+- Next task: **Block 2 — pricing core + tests**. Max review and commit first.
 
 ## Source docs
 | File | What it is |
@@ -73,3 +74,5 @@ v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → 
 - 2026-12-14 — Handoff docs created (AGENTS.md, HANDOFF.md, decisions.md, docs copied from the Claude project). No code yet.
 - 2026-12-14 — Session 0 completed with Max. Locked D1–D12: kept ALEO, made the 60-minute tolerance inclusive, documented 15:00/15:30 examples, chose output-currency rounding with `ROUND_HALF_UP`, separated rounded tool values from exact traces, specified normalized Decimal validation, kept workflow mode in Block 3b, and switched v0.1 to provider-neutral OpenAI settings with `gpt-5.4-mini` and a $5 project budget.
 - 2026-12-14 — Updated D9 to validate `FinalAnswer.value` by exact Decimal equality, while ignoring ISO dates/times and allowing question numbers in free text. Updated D10 to use course model `gpt-5.4-mini` and `max_completion_tokens`-style output caps.
+- 2026-12-14 — Block 1 complete: initialized the `uv` project and dependencies, added `.env.example`, built seeded Decimal-based hourly fixtures for all locked pairs, documented the three deliberate gaps in `data/GAPS.md`, and added generation tests. Reproducibility check passed; `uv run pytest` passed (3 tests); `uv run ruff check .` passed. Next: Block 2 pricing core.
+- 2026-12-14 — Pre-commit Block 1 refinements: closes are quantized to 8 dp with `ROUND_HALF_UP` during the random walk, the unused `uv init` package scaffold was removed, and generated `GAPS.md` now includes the six expected-behaviour cases. Added coverage for the 8-decimal-place limit; final `uv run pytest` passed (4 tests) and `uv run ruff check .` passed.
