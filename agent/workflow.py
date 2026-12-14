@@ -22,7 +22,8 @@ amount or any non-USD quote such as EUR or SGD. Use intent=refuse for prediction
 missing required information, or unrelated requests. Do not calculate any values.
 For wording such as '2 SOL worth in EUR', set amount='2', from_ccy='SOL',
 to_ccy='EUR', and token='SOL'.
-Put date assumptions in assumptions. The code will run the pricing tool and render
+Put only real date assumptions (a missing year or missing time) in assumptions;
+otherwise leave assumptions empty. The code will run the pricing tool and render
 the final answer; you must not invent prices, timestamps, or caveats.
 """
 

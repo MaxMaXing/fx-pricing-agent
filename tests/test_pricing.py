@@ -124,3 +124,10 @@ def test_sol_eur_at_nine_aligns_at_eight() -> None:
 
     assert result.ok
     assert result.observed_at == datetime(2026, 11, 18, 8, tzinfo=UTC)
+
+
+def test_datetime_accepts_space_and_utc_suffix() -> None:
+    result = price_at("BTC", "2026-11-03 14:00 UTC")
+
+    assert result.ok
+    assert result.requested_at == datetime(2026, 11, 3, 14, tzinfo=UTC)

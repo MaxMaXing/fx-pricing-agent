@@ -14,16 +14,19 @@ from openai import OpenAI
 from agent.schemas import FinalAnswer
 from agent.tools import TOOL_DEFINITIONS, execute_tool
 from agent.validator import validate
+from pricing.core import now_utc
 
 MAX_STEPS = 6
 RUNS_DIR = Path("runs")
 SYSTEM_PROMPT = """You are a historical pricing assistant. Use only the read-only pricing tools.
+The frozen clock is {clock}; dates after it are future and dates without a year use its year.
 Never calculate, estimate, or invent numbers. Return a structured FinalAnswer.
 Tool values are already rounded for display. Include observed_at exactly.
 For any conversion, any amount, or any token quoted in EUR or SGD, use convert;
 get_historical_price supports only a token's USD/USDT price. If a tool refuses,
-set refused=true and explain the refusal. State assumptions in assumptions; do not
-invent observed_at or caveats. Caveats are added by code from tool outputs.
+set refused=true and explain the refusal. List only real assumptions (a missing year
+or missing time); otherwise leave assumptions empty. Do not invent observed_at or
+caveats. Caveats are added by code from tool outputs.
 """
 
 
@@ -64,7 +67,7 @@ def run_agent(question: str) -> FinalAnswer:
     client = _client()
     model = os.getenv("LLM_MODEL", "gpt-5.4-mini")
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": SYSTEM_PROMPT.format(clock=now_utc().isoformat().replace("+00:00", "Z"))},
         {"role": "user", "content": question},
     ]
     tool_outputs: list[dict[str, object]] = []

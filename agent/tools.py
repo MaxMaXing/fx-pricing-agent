@@ -10,7 +10,7 @@ TOOL_DEFINITIONS = [
         "type": "function",
         "function": {
             "name": "get_historical_price",
-            "description": "Get a historical token price in USD or USDT only. For EUR, SGD, or any amount conversion, use convert. Never estimate missing data.",
+            "description": "Get a historical token price in USD or USDT only. datetime_utc must be ISO 8601 UTC, e.g. 2026-11-01T00:00:00Z. For EUR, SGD, or any amount conversion, use convert. Never estimate missing data.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -28,7 +28,7 @@ TOOL_DEFINITIONS = [
         "type": "function",
         "function": {
             "name": "convert",
-            "description": "Convert an amount using historical prices and aligned FX legs.",
+            "description": "Convert an amount using historical prices and aligned FX legs. datetime_utc must be ISO 8601 UTC, e.g. 2026-11-01T00:00:00Z.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -62,6 +62,8 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> ToolExecution:
         if name == "get_historical_price":
             result = price_at(arguments["token"], arguments["datetime_utc"], arguments.get("quote", "USD"))
             public = result.to_dict()
+            if result.error == "INVALID_DATETIME":
+                public["hint"] = "use ISO 8601 UTC, e.g. 2026-11-01T00:00:00Z"
             if result.error == "UNKNOWN_CURRENCY":
                 public["hint"] = "use convert for non-USD quotes"
             if result.ok:
