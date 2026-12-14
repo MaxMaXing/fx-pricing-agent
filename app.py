@@ -190,7 +190,14 @@ def _steps(answer: FinalAnswer, trace: dict[str, Any]) -> dict[str, Any]:
 RUNNERS: dict[str, Callable[..., FinalAnswer]] = {"agent": run_agent, "workflow": run_workflow}
 
 
-def _identifier(request: Request) -> str:
+def _identifier_details(request: Request) -> tuple[str, str]:
+    configured_header = os.getenv("CLIENT_IP_HEADER", "cf-connecting-ip").lower()
+    configured_value = request.headers.get(configured_header, "").strip()
+    if configured_value:
+        return configured_value, configured_header
+    true_client_ip = request.headers.get("true-client-ip", "").strip()
+    if true_client_ip:
+        return true_client_ip, "true-client-ip"
     forwarded_for = request.headers.get("x-forwarded-for", "")
     entries = [entry.strip() for entry in forwarded_for.split(",") if entry.strip()]
     try:
@@ -198,8 +205,12 @@ def _identifier(request: Request) -> str:
     except ValueError:
         trusted_hops = 1
     if entries and len(entries) >= trusted_hops:
-        return entries[-trusted_hops]
-    return request.client.host if request.client else "unknown"
+        return entries[-trusted_hops], "x-forwarded-for"
+    return (request.client.host if request.client else "unknown"), "client.host"
+
+
+def _identifier(request: Request) -> str:
+    return _identifier_details(request)[0]
 
 
 def _log_proxy_diagnostics(request: Request) -> None:
@@ -209,7 +220,10 @@ def _log_proxy_diagnostics(request: Request) -> None:
     hashed_entries = [RateLimiter.hash_identifier(entry)[:8] for entry in forwarded]
     client_host = request.client.host if request.client else "unknown"
     client_hash = RateLimiter.hash_identifier(client_host)[:8]
-    logger.info("TODO remove temporary proxy diagnostics: xff_entries=%d xff_hashes=%s client_hash=%s headers_present=%s", len(forwarded), hashed_entries, client_hash, present)
+    cf_value = request.headers.get("cf-connecting-ip", "").strip()
+    true_value = request.headers.get("true-client-ip", "").strip()
+    _, source = _identifier_details(request)
+    logger.info("TODO remove temporary proxy diagnostics: xff_entries=%d xff_hashes=%s cf_hash=%s true_client_hash=%s client_hash=%s headers_present=%s identifier_source=%s", len(forwarded), hashed_entries, RateLimiter.hash_identifier(cf_value)[:8] if cf_value else "", RateLimiter.hash_identifier(true_value)[:8] if true_value else "", client_hash, present, source)
 
 
 app = FastAPI(title="FX Pricing Agent", docs_url=None, redoc_url=None)
@@ -230,7 +244,7 @@ def ask(payload: AskRequest, request: Request) -> dict[str, Any]:
         return {"answer": answer.model_dump(), "steps": _steps(answer, {}), "remaining_today": limiter.remaining_for(identifier), "trace": {}}
     if payload.mode not in RUNNERS:
         answer = FinalAnswer(value=None, currency=None, observed_at="", source_tool="", refused=True, refusal_reason="INVALID_MODE", text="")
-        return {"answer": answer.model_dump(), "steps": _steps(answer, {}), "remaining_today": limiter.remaining_for(_identifier(request)), "trace": {}}
+        return {"answer": answer.model_dump(), "steps": _steps(answer, {}), "remaining_today": limiter.remaining_for(identifier), "trace": {}}
     allowed, _message = limiter.reserve(identifier)
     if not allowed:
         answer = FinalAnswer(value=None, currency=None, observed_at="", source_tool="", refused=True, refusal_reason="RATE_LIMITED", text=_code_owned_text("RATE_LIMITED", None))

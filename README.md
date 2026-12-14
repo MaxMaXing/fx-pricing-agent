@@ -76,7 +76,7 @@ Build: uv sync
 Start: uv run uvicorn app:app --host 0.0.0.0 --port $PORT
 ```
 
-Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, a strong random `RATE_LIMIT_SALT`, and `TRUSTED_PROXY_HOPS=1` as Render environment variables. The salt is required in production and is used for HMAC-SHA256 hashing of the rightmost trusted IP in `X-Forwarded-For`; plain IPs are not stored. The app reads all LLM settings at runtime and never hard-codes keys. The first request may take up to a minute on a sleeping free-tier instance.
+Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, a strong random `RATE_LIMIT_SALT`, `CLIENT_IP_HEADER=cf-connecting-ip`, and `TRUSTED_PROXY_HOPS=1` as Render environment variables. The salt is required in production and is used for HMAC-SHA256 hashing of the Cloudflare client-IP header (falling back to True-Client-IP, then trusted X-Forwarded-For hops); plain IPs are not stored. The app reads all LLM settings at runtime and never hard-codes keys. The first request may take up to a minute on a sleeping free-tier instance.
 
 ## Results
 
