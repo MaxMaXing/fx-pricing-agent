@@ -84,6 +84,8 @@ def format_datetime(value: datetime | None) -> str:
 
 
 def parse_datetime(value: datetime | str) -> datetime | None:
+    if isinstance(value, str) and value.endswith(" UTC"):
+        value = value[:-4].replace(" ", "T", 1) + "Z"
     try:
         parsed = datetime.fromisoformat(value) if isinstance(value, str) else value
     except ValueError:
