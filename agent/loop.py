@@ -4,6 +4,7 @@ import json
 import os
 import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -63,7 +64,7 @@ def _parsed_answer(message: Any) -> FinalAnswer:
     return FinalAnswer(value=None, currency=None, observed_at="", source_tool="", caveats=[], refused=True, refusal_reason="INVALID_FINAL_ANSWER", text="")
 
 
-def run_agent(question: str) -> FinalAnswer:
+def run_agent(question: str, trace_callback: Callable[[dict[str, Any]], None] | None = None) -> FinalAnswer:
     client = _client()
     model = os.getenv("LLM_MODEL", "gpt-5.4-mini")
     messages: list[dict[str, Any]] = [
@@ -138,4 +139,6 @@ def run_agent(question: str) -> FinalAnswer:
         RUNS_DIR.mkdir(exist_ok=True)
         with (RUNS_DIR / "traces.jsonl").open("a") as handle:
             handle.write(json.dumps(trace, default=str) + "\n")
+        if trace_callback is not None:
+            trace_callback(trace)
     return answer

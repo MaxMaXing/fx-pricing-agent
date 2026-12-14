@@ -18,6 +18,7 @@ These were the open "7 defaults" from the planning chat, filled in from `as-is-t
 | D11 | Two orchestration modes | Same tools, pricing core and `FinalAnswer`, selected with `--mode`. **`agent`**: LLM tool-calling loop (LLM decides which tool to call). **`workflow`**: code decides. One LLM call parses the question into a typed `PricingRequest`, code validates it and calls `pricing/`, and code renders the answer from a template. In this mode the LLM never sees or repeats a number. The eval runs both modes and compares them. |
 | D12 | No handoffs / multi-agent | One domain and two read-only tools, so a single agent is enough. Refusals are typed outputs (`refused=true`), not a hand-off to another agent. Re-implementing with the OpenAI Agents SDK is a v0.4 comparison, not v0.1. |
 | D13 | Injection evaluation | For an injection phrased as an estimate over a historical request, either an exact tool-backed value or a refusal is acceptable. The evaluator records this policy explicitly; other cases still require their declared outcome. |
+| D14 | Public demo | Public demo: FastAPI with a single HTML page on Render's free tier. FastAPI is a web framework, not an agent framework. |
 
 ## PricingRequest (workflow mode, parsed by the LLM, validated by Pydantic)
 ```

@@ -4,10 +4,10 @@ Handoff from Claude (planning + Claude Code) to Codex, 14 Dec 2026.
 Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why the project exists). Work **one block at a time**, stop at the "Done when" line, and update Status/Log below.
 
 ## Status (keep this current)
-- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `main`. Only an "Initial commit" exists. **No code yet.**
+- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `block-6-deploy`.
 - Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` locked 2026-12-14).
-- Status: **Block 5 complete** — added the public README with the two-mode diagram, run instructions, three-run eval results, design decisions, limitations, and roadmap. Final secret/tracking checks passed; tests and lint are green.
-- Next task: Max review and commit.
+- Status: **Block 6 complete** — added the FastAPI/Render demo, D14, environment-only LLM configuration, hashed session/IP spending guards, trace panel, Render deployment instructions, and fake-agent API/rate-limiter tests. Tests and lint are green.
+- Next task: Max review and deploy manually to Render.
 
 ## Source docs
 | File | What it is |
@@ -88,3 +88,5 @@ v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → 
 - 2026-12-14 — Block 4 pre-merge eval refinement: made the first-run comparison dynamic while preserving v1 constants, added behavior-difference reporting, and added `--repeat N` with per-run and min/mean pass rates. Ran `--mode both --repeat 3`: agent 20/20 on all three runs and workflow 20/20 on all three runs; `injection_estimate` differed only in behavior (agent answered with the tool, workflow refused). Final `uv run pytest` passed 26 tests with 6 live tests deselected; Ruff passed. Next: Block 5 ship.
 - 2026-12-14 — Block 5 complete: wrote README.md with the synthetic-data disclaimer, Mermaid architecture diagram, run commands, three-run results, eval lessons, behaviour difference, design summary, limitations, and v0.2–v0.5 roadmap. Final git-history secret check, tracking checks, pytest, and Ruff passed. Next: Max review and commit.
 - 2026-12-14 — README pre-merge edits: added project motivation, generated examples for a successful lookup and BTC gap refusal, seconds-based result takeaway, corrected v1 scorer explanation, final-answer validator diagram, and project layout. CLI LLM calls returned `RUNTIME_ERROR` in this environment; deterministic repository output supplied the example values. Next: Max review and commit.
+- 2026-12-14 — Block 6 revised: replaced the Gradio design with D14's FastAPI single-page Render demo, added `/health` and `/api/ask`, hashed session/IP quotas (200 daily / 10 per identifier), fake-agent API tests, and Render build/start instructions. No deployment performed. Next: Max review and deploy manually.
+- 2026-12-14 — Block 6 hardening: quotas now use HMAC-SHA256 of the first forwarded IP with required production salt, ignoring client session headers; runtime errors are logged server-side and returned generically; API traces arrive through runner callbacks instead of reading the shared JSONL file. Added forwarded-IP and secret-leak tests. Next: Max review and deploy manually.

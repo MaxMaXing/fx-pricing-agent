@@ -4,6 +4,7 @@ import json
 import os
 import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -74,7 +75,7 @@ def _render(request: PricingRequest, output: dict[str, object], tool_name: str) 
     )
 
 
-def run_workflow(question: str) -> FinalAnswer:
+def run_workflow(question: str, trace_callback: Callable[[dict[str, Any]], None] | None = None) -> FinalAnswer:
     client = _client()
     model = os.getenv("LLM_MODEL", "gpt-5.4-mini")
     trace: dict[str, Any] = {
@@ -134,4 +135,6 @@ def run_workflow(question: str) -> FinalAnswer:
         RUNS_DIR.mkdir(exist_ok=True)
         with (RUNS_DIR / "traces.jsonl").open("a") as handle:
             handle.write(json.dumps(trace, default=str) + "\n")
+        if trace_callback is not None:
+            trace_callback(trace)
     return answer

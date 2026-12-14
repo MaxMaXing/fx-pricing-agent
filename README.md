@@ -4,6 +4,8 @@
 
 This is a small portfolio project for answering plain-English pricing questions with an LLM and read-only pricing tools. It supports an LLM-directed agent loop and a code-directed workflow mode, while keeping financial calculations and validation deterministic.
 
+The public demo runs on Render's free tier. It allows 200 questions per day across the app and 10 questions per session or hashed IP. Counters reset when the service restarts, and the OpenAI project budget is the hard spending cap.
+
 ## Why I built this
 
 I used to work on a service that collected hourly token and FX prices. Finance pulled them into spreadsheets for monthly revenue reports and did the currency maths by hand: picking the right hour, multiplying or dividing FX rates, with floats everywhere. This project shows how I would rebuild that safely with an AI layer: the LLM understands the question, but deterministic code does every calculation, and missing data is refused, never guessed.
@@ -64,6 +66,17 @@ uv run pytest
 uv run ruff check .
 uv run python evals/run_eval.py --mode both --repeat 3
 ```
+
+## Deploy on Render
+
+Create a free web service pointing at this repository. Use these commands:
+
+```text
+Build: uv sync
+Start: uv run uvicorn app:app --host 0.0.0.0 --port $PORT
+```
+
+Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, and a strong random `RATE_LIMIT_SALT` as Render environment variables. The salt is required in production and is used for HMAC-SHA256 hashing of the first IP in `X-Forwarded-For`; plain IPs are not stored. The app reads all LLM settings at runtime and never hard-codes keys. The first request may take up to a minute on a sleeping free-tier instance.
 
 ## Results
 
