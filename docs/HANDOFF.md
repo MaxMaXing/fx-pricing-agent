@@ -1,0 +1,74 @@
+# HANDOFF — fx-pricing-agent
+
+Handoff from Claude (planning + Claude Code) to Codex, 14 Dec 2026.
+Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why the project exists). Work **one block at a time**, stop at the "Done when" line, and update Status/Log below.
+
+## Status (keep this current)
+- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `main`. Only an "Initial commit" exists. **No code yet.**
+- Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` = PROPOSED, needs Max's OK).
+- Next task: **Session 0 — review `decisions.md` with Max** (no code). Then Block 1.
+
+## Source docs
+| File | What it is |
+|---|---|
+| `docs/brief.md` | MVP spec: goal, scope, tool contracts, tests, eval mix, definition of done |
+| `docs/as-is-to-be.md` | How the real FX service works today, its pain points (P1–P12), target design |
+| `docs/decisions.md` | Locked rules for data, rounding, tolerance, alignment, validator |
+| `docs/private/CONTEXT.md` | About Max, why the project exists, how to work together, history of decisions. **Private.** |
+| `docs/private/fx-radar_audit.md` | Audit of the original Node service. **Private — never commit or quote publicly.** |
+
+## Session 0 — Decision review (no code)
+- Walk through D1–D12 and the open topics in `docs/private/CONTEXT.md` with Max. Challenge anything that looks wrong.
+- Record the outcomes in `decisions.md`, set its status to `LOCKED <date>`, and add a Log entry here.
+- **Done when:** Max says the decisions are locked.
+
+## Build plan
+Each block ends with: tests green → lint clean → Max reviews → commit.
+
+### Block 1 — Project + synthetic data (~45 min)
+- `uv init`, `pyproject.toml` (python 3.12; deps: pydantic, openai, python-dotenv; dev: pytest, ruff), `.env.example` with `OPENROUTER_API_KEY=` and `OPENROUTER_MODEL=`.
+- `data/generate.py`: seeded random walk, hourly, Nov 2026, pairs per decisions D1, gaps per "Deliberate gaps". Writes `data/prices.csv` (columns: `pair,timestamp_utc,close` with close as string).
+- `data/GAPS.md` listing every gap with exact timestamps.
+- **Done when:** `uv run python data/generate.py` is reproducible (same output twice) and GAPS.md matches the CSV.
+
+### Block 2 — Pricing core + tests (~2 h)
+- `pricing/core.py`: `price_at(pair_or_token, dt, quote)`, `convert(amount, from_ccy, to_ccy, dt)`, inverse, alignment (D5), errors as typed results not exceptions leaking to the agent.
+- `tests/test_pricing.py`: the 10 tests in brief §8, with test 10 replaced by D5 (aligned hour / `NO_ALIGNED_DATA`), plus a test for the one-leg gap.
+- **Done when:** `uv run pytest` green; no `float` anywhere in `pricing/` (add a grep test).
+
+### Block 3 — Agent (~2 h)
+- `agent/tools.py`: JSON schemas + dispatch for `get_historical_price` and `convert` (contracts in brief §5).
+- `agent/schemas.py`: Pydantic `FinalAnswer{value, currency, observed_at, source_tool, caveats, refused, refusal_reason}`.
+- `agent/validator.py`: D9.
+- `agent/loop.py`: hand-written tool-calling loop, max 6 steps, JSONL trace per run in `runs/`, tokens + latency recorded.
+- `cli.py`: `uv run python cli.py "What was BTC in EUR at 14:00 on 3 Nov?"`
+- **Done when:** a lookup, a cross-rate, and a refusal all answer correctly from the CLI.
+
+### Block 3b — Workflow mode (~45 min, decisions D11)
+- `agent/schemas.py`: add `PricingRequest` (see decisions.md).
+- `agent/workflow.py`: 1 LLM call with structured output → `PricingRequest`; then code validates it, dispatches to the same tool functions, and renders `FinalAnswer` from a template (no second LLM call).
+- `cli.py --mode agent|workflow` (default `agent`). Both modes write the same JSONL trace format, with a `mode` field.
+- **Done when:** the same 3 CLI questions give identical numbers in both modes.
+
+### Block 4 — Eval (~1.5 h)
+- `evals/cases.jsonl`: 15–20 cases per brief §9. **Expected values are computed by calling `pricing/`, not typed by hand.**
+- `evals/run_eval.py --mode agent|workflow|both` → `evals/eval_report.md`: pass rate, per-case table, p50/p95 latency, total tokens + cost, **one column per mode**, plus a summary of where the modes disagree.
+- Workflow cases also check the parsed `PricingRequest` against the expected arguments.
+- **Done when:** report committed. Failures are diagnosed (agent wrong vs case wrong), not hidden.
+
+### Block 5 — Ship (~1.5 h)
+- README: diagram, how to run, results table from the report, limitations, "synthetic data" disclaimer.
+- Final check: `git log -p | grep -i -E "sk-|api_key"` finds nothing; `.env` and `docs/private/` not tracked.
+
+If behind schedule: cut the demo video, then CLI polish, then Block 3b. **Never cut tests or the eval.**
+
+## After v0.1 (not now)
+v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → v0.4 eval v2 → v0.5 case study → MCP server.
+
+## Open questions (for Max, not Codex)
+- Confirm `decisions.md` (esp. D1 token list, D6 rounding).
+- Which OpenRouter model for the MVP and the spend limit.
+
+## Log
+- 2026-12-14 — Added D11 (agent vs workflow modes) and D12 (no handoffs), Block 3b, and two-mode eval. Lesson from the OpenAI Agents SDK orchestration lab: let code orchestrate known flows; use the LLM only for judgement.
+- 2026-12-14 — Handoff docs created (AGENTS.md, HANDOFF.md, decisions.md, docs copied from the Claude project). No code yet.
