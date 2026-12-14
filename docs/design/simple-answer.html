@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FX Pricing Agent — simple answer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7F5}
+a{color:#0F766E}a:hover{color:#115E59}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div style="min-height: 980px; background: #F7F7F5; font-family: Inter, system-ui, sans-serif; color: #1A1A1A; padding: 40px 24px; box-sizing: border-box">
+<div style="max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">FX Pricing Agent</h1>
+<span style="font-size: 12px; font-weight: 600; color: #8A4B08; background: #FEF3E2; border: 1px solid #F5D9AE; border-radius: 999px; padding: 4px 10px">Synthetic data · Nov 2026</span>
+<div style="flex-grow: 1"></div>
+<a href="https://github.com/MaxMaXing/fx-pricing-agent" style="font-size: 14px; font-weight: 600">View code on GitHub</a>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #3F3F3B">Ask about a historical crypto or currency price. <strong>The AI only reads your question. Code does all the maths.</strong> If the data is missing, it tells you instead of guessing.</p>
+</header>
+
+<section style="background: #FFFFFF; border: 1px solid #E4E4E0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<label for="q" style="font-size: 14px; font-weight: 600">Your question</label>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<input id="q" value="How much BTC was 10000 EUR worth on 3 Nov at 14:00?" style="flex: 999 1 420px; min-width: 0; border: 1px solid #D4D4CF; border-radius: 8px; padding: 13px 14px; font: 400 16px Inter, sans-serif; color: #1A1A1A">
+<button type="button" style="flex: 1 1 auto; background: #0F766E; color: #FFFFFF; border: none; border-radius: 8px; padding: 13px 22px; font: 600 15px Inter, sans-serif; min-height: 48px">Ask</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font-size: 13px; color: #5B5B57">Try one:</span>
+<button type="button" style="border: 1px solid #E4E4E0; background: #FAFAF8; border-radius: 999px; padding: 7px 12px; font: 500 13px Inter, sans-serif; min-height: 34px">BTC price on 3 Nov</button>
+<button type="button" style="border: 1px solid #E4E4E0; background: #FAFAF8; border-radius: 999px; padding: 7px 12px; font: 500 13px Inter, sans-serif; min-height: 34px">10000 EUR in BTC</button>
+<button type="button" style="border: 1px solid #E4E4E0; background: #FAFAF8; border-radius: 999px; padding: 7px 12px; font: 500 13px Inter, sans-serif; min-height: 34px">A missing hour</button>
+<button type="button" style="border: 1px solid #E4E4E0; background: #FAFAF8; border-radius: 999px; padding: 7px 12px; font: 500 13px Inter, sans-serif; min-height: 34px">Predict tomorrow</button>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E4E4E0; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #0F766E">Answer</span>
+<p class="mono" style="margin: 0; font-size: 34px; font-weight: 600; line-height: 1.2">10,000 EUR = 0.15699182 BTC</p>
+<p style="margin: 0; font-size: 15px; color: #3F3F3B">Using prices from <strong>3 Nov 2026, 14:00 UTC</strong></p>
+<p style="margin: 6px 0 0; font-size: 13px; color: #5B5B57">Note: crypto prices are quoted in USDT, treated as equal to USD.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">How we got this</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<li style="background: #FFFFFF; border: 1px solid #E4E4E0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 26px; height: 26px; border-radius: 999px; background: #E6F2F1; color: #0F766E; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">1</span>
+<span style="font-weight: 600; font-size: 15px">Understood</span>
+<span style="margin-left: auto; font-size: 11px; font-weight: 700; color: #1D4ED8; background: #EEF2FF; border-radius: 4px; padding: 3px 6px">AI</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #3F3F3B">Convert <strong>10000 EUR → BTC</strong> at 2026-11-03 14:00 UTC</p>
+</li>
+<li style="background: #FFFFFF; border: 1px solid #E4E4E0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 26px; height: 26px; border-radius: 999px; background: #E6F2F1; color: #0F766E; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">2</span>
+<span style="font-weight: 600; font-size: 15px">Calculated</span>
+<span style="margin-left: auto; font-size: 11px; font-weight: 700; color: #0F766E; background: #E6F2F1; border-radius: 4px; padding: 3px 6px">Code</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #3F3F3B">EUR → USD → BTC, both prices from the <strong>same hour</strong>, exact decimal maths</p>
+</li>
+<li style="background: #FFFFFF; border: 1px solid #E4E4E0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 26px; height: 26px; border-radius: 999px; background: #E6F2F1; color: #0F766E; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">3</span>
+<span style="font-weight: 600; font-size: 15px">Checked</span>
+<span style="margin-left: auto; font-size: 11px; font-weight: 700; color: #0F766E; background: #E6F2F1; border-radius: 4px; padding: 3px 6px">Code</span>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #3F3F3B">✓ The answer matches the calculation exactly</p>
+</li>
+</ol>
+<details style="font-size: 14px; color: #3F3F3B">
+<summary style="cursor: pointer; font-weight: 600">Show technical details</summary>
+<p class="mono" style="margin: 10px 0 0; font-size: 13px; line-height: 1.6">tool: convert · path: EUR/USD, USD/BTC · rate: 0.00001570 · 1.1 s · ~430 + 64 tokens</p>
+</details>
+</section>
+
+<footer style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #5B5B57; border-top: 1px solid #E4E4E0; padding-top: 16px">
+<span>Free hosting: the first question may take up to a minute.</span>
+<span>8 of 10 questions left today.</span>
+<div style="flex-grow: 1"></div>
+<a href="#">Advanced: try agent mode</a>
+</footer>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":980}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
