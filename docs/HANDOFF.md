@@ -6,8 +6,8 @@ Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why
 ## Status (keep this current)
 - Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `main`. Only an "Initial commit" exists. **No code yet.**
 - Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` locked 2026-12-14).
-- Status: **Block 1 complete** — project setup and reproducible synthetic data are implemented; tests and lint are green.
-- Next task: **Block 2 — pricing core + tests**. Max review and commit first.
+- Status: **Block 2 complete** — deterministic pricing core and tests are implemented; tests and lint are green.
+- Next task: **Block 3 — agent**. Max review and commit first.
 
 ## Source docs
 | File | What it is |
@@ -39,6 +39,7 @@ Each block ends with: tests green → lint clean → Max reviews → commit.
 
 ### Block 3 — Agent (~2 h)
 - `agent/tools.py`: JSON schemas + dispatch for `get_historical_price` and `convert` (contracts in brief §5).
+- Tool layer must add the caveat `USDT treated as USD 1:1` whenever a USDT leg is used (D2).
 - `agent/schemas.py`: Pydantic `FinalAnswer{value, currency, observed_at, source_tool, caveats, refused, refusal_reason}`.
 - `agent/validator.py`: D9.
 - `agent/loop.py`: hand-written tool-calling loop, max 6 steps, JSONL trace per run in `runs/`, tokens + latency recorded.
@@ -76,3 +77,4 @@ v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → 
 - 2026-12-14 — Updated D9 to validate `FinalAnswer.value` by exact Decimal equality, while ignoring ISO dates/times and allowing question numbers in free text. Updated D10 to use course model `gpt-5.4-mini` and `max_completion_tokens`-style output caps.
 - 2026-12-14 — Block 1 complete: initialized the `uv` project and dependencies, added `.env.example`, built seeded Decimal-based hourly fixtures for all locked pairs, documented the three deliberate gaps in `data/GAPS.md`, and added generation tests. Reproducibility check passed; `uv run pytest` passed (3 tests); `uv run ruff check .` passed. Next: Block 2 pricing core.
 - 2026-12-14 — Pre-commit Block 1 refinements: closes are quantized to 8 dp with `ROUND_HALF_UP` during the random walk, the unused `uv init` package scaffold was removed, and generated `GAPS.md` now includes the six expected-behaviour cases. Added coverage for the 8-decimal-place limit; final `uv run pytest` passed (4 tests) and `uv run ruff check .` passed.
+- 2026-12-14 — Block 2 complete: added the Decimal pricing core with earlier-observation tolerance, UTC normalization, inverse rates, aligned cross-rates, typed errors, cached CSV loading, and 16 pricing/gap tests. Fixed conversion rounding to calculate from the exact rate at precision 28 and round only the final result; exact rate/result are retained for traces but excluded from tool output. Final `uv run pytest` passed (20 tests) and `uv run ruff check .` passed. Next: Block 3 agent and tool layer.
