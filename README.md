@@ -1,5 +1,7 @@
 # FX Pricing Agent
 
+**[Live demo](https://fx-pricing-agent.onrender.com)** · **[Case study](https://maxmadata.com/work/fx-pricing-agent)** · first load on the free tier can take ~1 min.
+
 > **Synthetic data disclaimer:** this MVP uses generated, synthetic hourly prices. It is not a source of live or production pricing.
 
 This is a small portfolio project for answering plain-English pricing questions with an LLM and read-only pricing tools. It supports an LLM-directed agent loop and a code-directed workflow mode, while keeping financial calculations and validation deterministic.
