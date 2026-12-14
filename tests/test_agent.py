@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from agent.schemas import FinalAnswer
+from agent.schemas import FinalAnswer, PricingRequest
 from agent.tools import dispatch, execute_tool
 from agent.validator import validate
+from agent.workflow import _normalize_request
 
 
 def test_price_tool_returns_rounded_value_and_usdt_caveat() -> None:
@@ -38,3 +39,20 @@ def test_validator_rejects_unverified_free_text_number() -> None:
 
     assert not valid
     assert "not in tool output" in reason
+
+
+def test_workflow_does_not_overwrite_explicit_from_currency() -> None:
+    request = PricingRequest(
+        intent="convert",
+        token="BTC",
+        from_ccy="USD",
+        to_ccy="BTC",
+        amount="1000",
+        datetime_utc="2026-11-03T14:00:00Z",
+        assumptions=[],
+        refusal_reason=None,
+    )
+
+    normalized = _normalize_request(request)
+
+    assert normalized.from_ccy == "USD"
