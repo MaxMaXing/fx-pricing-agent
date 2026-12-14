@@ -50,7 +50,7 @@ def test_same_forwarded_ip_shares_limit_across_session_headers(monkeypatch) -> N
     monkeypatch.setattr(app, "limiter", app.RateLimiter(daily_limit=10, identifier_limit=1))
     client = TestClient(app.app)
     first = {"X-Forwarded-For": "203.0.113.9", "X-Session-ID": "first"}
-    second = {"X-Forwarded-For": "203.0.113.9, 10.0.0.1", "X-Session-ID": "new"}
+    second = {"X-Forwarded-For": "1.2.3.4, 203.0.113.9", "X-Session-ID": "new"}
 
     assert client.post("/api/ask", json={"question": "one", "mode": "agent"}, headers=first).json()["answer"]["refused"] is False
     limited = client.post("/api/ask", json={"question": "two", "mode": "agent"}, headers=second).json()
@@ -67,11 +67,18 @@ def test_different_forwarded_ips_have_separate_limits(monkeypatch) -> None:
     monkeypatch.setattr(app, "limiter", app.RateLimiter(daily_limit=10, identifier_limit=1))
     client = TestClient(app.app)
 
-    first = client.post("/api/ask", json={"question": "one", "mode": "agent"}, headers={"X-Forwarded-For": "203.0.113.10"})
-    second = client.post("/api/ask", json={"question": "two", "mode": "agent"}, headers={"X-Forwarded-For": "203.0.113.11"})
+    first = client.post("/api/ask", json={"question": "one", "mode": "agent"}, headers={"X-Forwarded-For": "1.2.3.4, 203.0.113.10"})
+    second = client.post("/api/ask", json={"question": "two", "mode": "agent"}, headers={"X-Forwarded-For": "1.2.3.4, 203.0.113.11"})
 
     assert first.json()["answer"]["refused"] is False
     assert second.json()["answer"]["refused"] is False
+
+
+def test_trusted_proxy_hops_selects_configured_entry(monkeypatch) -> None:
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "2")
+    request = type("Request", (), {"headers": {"x-forwarded-for": "1.2.3.4, 203.0.113.10, 10.0.0.2"}, "client": None})()
+
+    assert app._identifier(request) == "203.0.113.10"
 
 
 def test_runtime_error_is_generic_and_does_not_leak_secret(monkeypatch) -> None:
