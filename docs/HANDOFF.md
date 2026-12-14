@@ -5,8 +5,8 @@ Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why
 
 ## Status (keep this current)
 - Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `main`. Only an "Initial commit" exists. **No code yet.**
-- Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` = PROPOSED, needs Max's OK).
-- Next task: **Session 0 — review `decisions.md` with Max** (no code). Then Block 1.
+- Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` locked 2026-12-14).
+- Next task: **Block 1 — project + synthetic data**. No code has been written yet.
 
 ## Source docs
 | File | What it is |
@@ -26,7 +26,7 @@ Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why
 Each block ends with: tests green → lint clean → Max reviews → commit.
 
 ### Block 1 — Project + synthetic data (~45 min)
-- `uv init`, `pyproject.toml` (python 3.12; deps: pydantic, openai, python-dotenv; dev: pytest, ruff), `.env.example` with `OPENROUTER_API_KEY=` and `OPENROUTER_MODEL=`.
+- `uv init`, `pyproject.toml` (python 3.12; deps: pydantic, openai, python-dotenv; dev: pytest, ruff), `.env.example` with `LLM_BASE_URL=`, `LLM_API_KEY=`, and `LLM_MODEL=gpt-5.4-mini`.
 - `data/generate.py`: seeded random walk, hourly, Nov 2026, pairs per decisions D1, gaps per "Deliberate gaps". Writes `data/prices.csv` (columns: `pair,timestamp_utc,close` with close as string).
 - `data/GAPS.md` listing every gap with exact timestamps.
 - **Done when:** `uv run python data/generate.py` is reproducible (same output twice) and GAPS.md matches the CSV.
@@ -66,9 +66,10 @@ If behind schedule: cut the demo video, then CLI polish, then Block 3b. **Never 
 v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → v0.4 eval v2 → v0.5 case study → MCP server.
 
 ## Open questions (for Max, not Codex)
-- Confirm `decisions.md` (esp. D1 token list, D6 rounding).
-- Which OpenRouter model for the MVP and the spend limit.
+- None from Session 0. Workflow mode remains Block 3b and is the third cut after the video and CLI polish if the schedule slips.
 
 ## Log
 - 2026-12-14 — Added D11 (agent vs workflow modes) and D12 (no handoffs), Block 3b, and two-mode eval. Lesson from the OpenAI Agents SDK orchestration lab: let code orchestrate known flows; use the LLM only for judgement.
 - 2026-12-14 — Handoff docs created (AGENTS.md, HANDOFF.md, decisions.md, docs copied from the Claude project). No code yet.
+- 2026-12-14 — Session 0 completed with Max. Locked D1–D12: kept ALEO, made the 60-minute tolerance inclusive, documented 15:00/15:30 examples, chose output-currency rounding with `ROUND_HALF_UP`, separated rounded tool values from exact traces, specified normalized Decimal validation, kept workflow mode in Block 3b, and switched v0.1 to provider-neutral OpenAI settings with `gpt-5.4-mini` and a $5 project budget.
+- 2026-12-14 — Updated D9 to validate `FinalAnswer.value` by exact Decimal equality, while ignoring ISO dates/times and allowing question numbers in free text. Updated D10 to use course model `gpt-5.4-mini` and `max_completion_tokens`-style output caps.

@@ -4,7 +4,7 @@ Read this first, then `docs/private/CONTEXT.md` (who Max is, how he works), `doc
 
 ## What this project is
 A one-day MVP portfolio project showing AI-engineer / agent-developer skills:
-a user asks a pricing question in plain English → an LLM (via OpenRouter) calls **read-only** pricing tools →
+a user asks a pricing question in plain English → an LLM calls **read-only** pricing tools →
 **code does all financial maths in Decimal** → the answer cites the exact `observed_at` time →
 missing data is **refused, never guessed** → an eval script measures accuracy, latency and cost.
 Runs on **synthetic data** now; a real Node.js price service (fx-radar) may sit behind the same tool interface later.
@@ -12,7 +12,7 @@ Full spec: `docs/brief.md`. Background on the real system: `docs/as-is-to-be.md`
 
 ## Stack & commands
 - Python 3.12, `uv`. Install: `uv sync`. Tests: `uv run pytest`. Lint: `uv run ruff check .`
-- LLM via OpenRouter (OpenAI-compatible API). Key in `.env` as `OPENROUTER_API_KEY`; model in `OPENROUTER_MODEL`.
+- LLM via the OpenAI Python client and Chat Completions API. Configure `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` in `.env`; the default MVP model is `gpt-5.4-mini`. OpenRouter remains a later provider option and must work by changing `.env` only.
 - No agent frameworks (no LangChain/LlamaIndex/Agents SDK). The agent loop is hand-written on purpose.
 - Two modes share one pricing core and one tool layer: `agent` (LLM picks tools) and `workflow` (code picks, LLM only parses). Don't fork logic between them.
 
