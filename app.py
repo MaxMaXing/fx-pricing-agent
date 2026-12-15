@@ -11,7 +11,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from agent.loop import run_agent
@@ -214,6 +215,13 @@ def _identifier(request: Request) -> str:
 
 
 app = FastAPI(title="FX Pricing Agent", docs_url=None, redoc_url=None)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://fx.maxmadata.com"],
+    allow_origin_regex=r"http://localhost(?::\d+)?$",
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.get("/health")
@@ -259,5 +267,7 @@ def ask(payload: AskRequest, request: Request) -> dict[str, Any]:
 
 
 @app.get("/")
-def index() -> FileResponse:
+def index() -> Response:
+    if os.getenv("SERVE_UI", "false").lower() != "true":
+        return RedirectResponse("https://fx.maxmadata.com", status_code=302)
     return FileResponse(STATIC_INDEX)

@@ -4,10 +4,10 @@ Handoff from Claude (planning + Claude Code) to Codex, 14 Dec 2026.
 Codex: read `AGENTS.md` first, then `docs/private/CONTEXT.md` (about Max and why the project exists). Work **one block at a time**, stop at the "Done when" line, and update Status/Log below.
 
 ## Status (keep this current)
-- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `block-7e-links`.
+- Repo: `github.com/MaxMaXing/fx-pricing-agent`, branch `block-8-warmup`.
 - Planning complete: brief, AS-IS/TO-BE, decisions (`decisions.md` locked 2026-12-14).
-- Status: **Block 7d complete; Block 7e docs complete** — live demo and case-study links are in README. The `src/` cleanup was checked; it is not empty because it contains `src/fx_pricing_agent`, so it was left untouched. GitHub About remains open for Max. Tests and lint are green.
-- Next task: Max review and commit.
+- Status: **Block 8 implementation complete** — moved the static UI to Cloudflare, added Render warm-up polling, restricted CORS, the Render root redirect, Cloudflare client-IP regression coverage, and Wrangler static assets configuration. Tests and lint are green.
+- Next task: Max review, deploy the static site to Cloudflare, and confirm `https://fx.maxmadata.com` is live.
 
 ## Source docs
 | File | What it is |
@@ -71,6 +71,8 @@ v0.2 harden (ruff, mypy, pre-commit, CI) → v0.3 real fx-radar integration → 
 - None from Session 0. Workflow mode remains Block 3b and is the third cut after the video and CLI polish if the schedule slips.
 
 ## Log
+
+- 2026-12-15 — Block 8: added the Cloudflare-served static UI with a staged, reduced-motion-aware Render warm-up flow; made the API base configurable; restricted CORS; kept `/health` cheap and outside rate limiting; redirected Render `/` unless `SERVE_UI=true`; added Wrangler assets configuration and tests for CORS, health, redirect, and client-IP behavior. Next: Max deploys Cloudflare and confirms the custom domain.
 - 2026-12-14 — Added D11 (agent vs workflow modes) and D12 (no handoffs), Block 3b, and two-mode eval. Lesson from the OpenAI Agents SDK orchestration lab: let code orchestrate known flows; use the LLM only for judgement.
 - 2026-12-14 — Handoff docs created (AGENTS.md, HANDOFF.md, decisions.md, docs copied from the Claude project). No code yet.
 - 2026-12-14 — Session 0 completed with Max. Locked D1–D12: kept ALEO, made the 60-minute tolerance inclusive, documented 15:00/15:30 examples, chose output-currency rounding with `ROUND_HALF_UP`, separated rounded tool values from exact traces, specified normalized Decimal validation, kept workflow mode in Block 3b, and switched v0.1 to provider-neutral OpenAI settings with `gpt-5.4-mini` and a $5 project budget.
