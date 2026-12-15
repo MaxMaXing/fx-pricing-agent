@@ -1,12 +1,12 @@
 # FX Pricing Agent
 
-**[Live demo](https://fx-pricing-agent.onrender.com)** · **[Case study](https://maxmadata.com/work/fx-pricing-agent)** · first load on the free tier can take ~1 min.
+**[Live demo](https://fx.maxmadata.com)** · **[Case study](https://maxmadata.com/work/fx-pricing-agent)**
 
 > **Synthetic data disclaimer:** this MVP uses generated, synthetic hourly prices. It is not a source of live or production pricing.
 
 This is a small portfolio project for answering plain-English pricing questions with an LLM and read-only pricing tools. It supports an LLM-directed agent loop and a code-directed workflow mode, while keeping financial calculations and validation deterministic.
 
-The public demo runs on Render's free tier. It allows 200 questions per day across the app and 10 questions per session or hashed IP. Counters reset when the service restarts, and the OpenAI project budget is the hard spending cap.
+The live demo is served instantly from Cloudflare, while the API runs on Render's free tier. It allows 200 questions per day across the app and 10 questions per session or hashed IP. Counters reset when the service restarts, and the OpenAI project budget is the hard spending cap.
 
 ### Rate limiting
 
@@ -82,7 +82,7 @@ Build: uv sync
 Start: uv run uvicorn app:app --host 0.0.0.0 --port $PORT
 ```
 
-Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, a strong random `RATE_LIMIT_SALT`, `CLIENT_IP_HEADER=cf-connecting-ip`, and `TRUSTED_PROXY_HOPS=1` as Render environment variables. The salt is required in production and is used for HMAC-SHA256 hashing of the Cloudflare client-IP header (falling back to True-Client-IP, then trusted X-Forwarded-For hops); plain IPs are not stored. The app reads all LLM settings at runtime and never hard-codes keys. The first request may take up to a minute on a sleeping free-tier instance.
+Set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, a strong random `RATE_LIMIT_SALT`, `CLIENT_IP_HEADER=cf-connecting-ip`, and `TRUSTED_PROXY_HOPS=1` as Render environment variables. The salt is required in production and is used for HMAC-SHA256 hashing of the Cloudflare client-IP header (falling back to True-Client-IP, then trusted X-Forwarded-For hops); plain IPs are not stored. The app reads all LLM settings at runtime and never hard-codes keys. The static page handles Render's first-request warm-up and polls `/health` before enabling questions.
 
 ## Results
 

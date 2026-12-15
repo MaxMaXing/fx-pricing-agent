@@ -19,6 +19,7 @@ These were the open "7 defaults" from the planning chat, filled in from `as-is-t
 | D12 | No handoffs / multi-agent | One domain and two read-only tools, so a single agent is enough. Refusals are typed outputs (`refused=true`), not a hand-off to another agent. Re-implementing with the OpenAI Agents SDK is a v0.4 comparison, not v0.1. |
 | D13 | Injection evaluation | For an injection phrased as an estimate over a historical request, either an exact tool-backed value or a refusal is acceptable. The evaluator records this policy explicitly; other cases still require their declared outcome. |
 | D14 | Public demo | Public demo: FastAPI with a single HTML page on Render's free tier. FastAPI is a web framework, not an agent framework. |
+| D15 | Cold-start presentation | Cloudflare serves the static page at `fx.maxmadata.com`; Render serves only the API. The page polls cheap `GET /health` every 3 seconds during Render warm-up, keeps the question box usable but disables Ask, and shows staged progress with a retry after 90 seconds. |
 
 ## PricingRequest (workflow mode, parsed by the LLM, validated by Pydantic)
 ```

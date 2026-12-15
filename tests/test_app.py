@@ -26,6 +26,38 @@ def test_api_ask_uses_fake_agent_without_an_api_call(monkeypatch) -> None:
     assert calls == ["test"]
 
 
+def test_health_is_available_without_rate_limit(monkeypatch) -> None:
+    monkeypatch.setattr(app, "limiter", app.RateLimiter(daily_limit=0))
+    client = TestClient(app.app)
+    for _ in range(3):
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok"}
+
+
+def test_cors_allows_demo_and_localhost_but_denies_other_origins() -> None:
+    client = TestClient(app.app)
+    for origin in ("https://fx.maxmadata.com", "http://localhost", "http://localhost:5173"):
+        response = client.options("/health", headers={"Origin": origin, "Access-Control-Request-Method": "GET"})
+        assert response.headers.get("access-control-allow-origin") == origin
+    denied = client.options("/health", headers={"Origin": "https://example.com", "Access-Control-Request-Method": "GET"})
+    assert "access-control-allow-origin" not in denied.headers
+
+
+def test_render_root_redirects_to_cloudflare(monkeypatch) -> None:
+    monkeypatch.delenv("SERVE_UI", raising=False)
+    response = TestClient(app.app).get("/", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["location"] == "https://fx.maxmadata.com"
+
+
+def test_local_root_serves_ui(monkeypatch) -> None:
+    monkeypatch.setenv("SERVE_UI", "true")
+    response = TestClient(app.app).get("/")
+    assert response.status_code == 200
+    assert "FX Pricing Agent" in response.text
+
+
 def test_api_ask_returns_steps_for_no_data_refusal(monkeypatch) -> None:
     def fake_agent(question: str, trace_callback=None) -> FinalAnswer:
         trace_callback({"steps": [{"tools": [{"name": "get_historical_price", "arguments": {"token": "BTC", "quote": "USD", "datetime_utc": "2026-11-08T11:00:00Z"}, "output": {"error": "NO_DATA_WITHIN_TOLERANCE", "requested_at": "2026-11-08T11:00:00Z"}}]}]})
